@@ -1,0 +1,38 @@
+[project]
+name = "discom-ai"
+version = "0.1.0"
+description = "AI platform for an electricity DISCOM: forecasting, theft detection, document Q&A, agent"
+
+readme = "README.md"
+authors = [
+    { name = "Disha", email = "149293123+dishaavermaa@users.noreply.github.com" }
+]
+requires-python = ">=3.11,<3.12"
+dependencies = ["pydantic>=2.7", "pydantic-settings>=2.3", "pyyaml>=6.0"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.6",
+    "pytest>=8.0",
+    "pre-commit>=3.7"
+    ]
+
+
+[project.scripts]
+discom-ai = "discom_ai:main"
+
+[build-system]
+requires = ["uv_build>=0.11.2,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "N", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -q"

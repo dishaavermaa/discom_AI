@@ -1,0 +1,47 @@
+# =============================================================================
+# .gitignore: files git must NEVER commit.
+# Rule of thumb: ignore anything that is SECRET, BIG, or REBUILDABLE.
+# =============================================================================
+
+# --- Secrets ----------------------------------------------------------------
+# NOTE: once a secret is pushed it lives in git history forever.
+# Deleting the file later doesn't help; you must rotate (change) the key.
+.env
+.env.*
+!.env.example
+# "!" = EXCEPTION: DO commit the template (no real values)
+
+# --- Data (big + rebuildable from the download) -----------------------------
+# NOTE: code goes in git, data does not. Data is versioned with Delta
+# Lake time travel (Day 2), or with tools like DVC in bigger teams.
+data/
+*.duckdb
+*.duckdb.wal
+
+# --- MLflow local files ----------------------------------------------------
+mlruns/
+mlartifacts/
+
+# --- Python environment + build output -------------------------------------
+.venv/
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# --- Tool caches ------------------------------------------------------------
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# --- Spark leftovers --------------------------------------------------------
+spark-warehouse/
+metastore_db/
+derby.log
+
+# --- OS / editor junk -------------------------------------------------------
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,88 @@
+# =============================================================================
+# docker-compose.yml: the services our project needs, started with ONE command:
+#     docker compose up -d       (-d = run in the background)
+#     docker compose ps          (see what's running)
+#     docker compose down        (stop; data is KEPT in volumes)
+#
+# Today: postgres + mlflow. Day 18 adds our own "api" and "ui" services.
+#
+# Note: no "version:" line at the top. It's outdated and Compose ignores it.
+# =============================================================================
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Postgres + pgvector
+  # ---------------------------------------------------------------------------
+  postgres:
+    # NOTE: pin an exact image version, never ":latest".
+    # ":latest" can change under you overnight; a pinned tag is reproducible.
+    # pgvector/pgvector = official Postgres 16 with the vector extension built in.
+    image: pgvector/pgvector:pg16
+    container_name: discom-postgres
+    restart: unless-stopped      # restart if it crashes or the laptop reboots
+
+    # Compose reads .env automatically and fills in ${...}.
+    # ":?msg" = STOP with this error if the variable is missing.
+    # NOTE: we pass ONLY the 3 variables Postgres needs, not the whole .env
+    # (env_file: .env would also hand it our LLM API key). Least privilege.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+
+    # "HOST:CONTAINER". Your Mac's port 5434 -> the box's port 5432.
+    # Why 5434? On this laptop, 5432 is already used by a Homebrew Postgres
+    # and 5433 by another project's container. Inside the box it's still 5432.
+    # NOTE: "127.0.0.1:" means ONLY this laptop can connect, not anyone
+    # else on the same Wi-Fi.
+    ports:
+      - "127.0.0.1:5434:5432"
+
+    # NOTE: containers are throwaway. A VOLUME is storage that lives
+    # OUTSIDE the container, so data survives restarts and `docker compose down`.
+    # (`docker compose down -v` DOES delete volumes. Careful with -v.)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    # "Running" is not the same as "ready to accept connections".
+    # Docker asks Postgres every 5s whether it's ready.
+    healthcheck:
+      # $$ = a literal $, so the CONTAINER's shell fills it in, not Compose.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # MLflow tracking server + model registry
+  # ---------------------------------------------------------------------------
+  mlflow:
+    # Pin a version. On Day 5, install the SAME version of the Python
+    # package so the client and server agree.
+    image: ghcr.io/mlflow/mlflow:v3.1.0
+    container_name: discom-mlflow
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5000:5000"
+
+    # backend store = run info, params, metrics, registry -> SQLite file
+    # artifacts     = saved models, plots                  -> a folder
+    # NOTE: SQLite is fine for one user. For a team, use Postgres for the
+    # backend store and Azure Blob / S3 for artifacts. Only these URIs change.
+    # --host 0.0.0.0 = listen on all interfaces INSIDE the box; the ports: line
+    # above still limits outside access to this laptop.
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts
+
+    volumes:
+      - mlflow-data:/mlflow
+
+# Named volumes: Docker manages where they live on disk.
+volumes:
+  pgdata:
+  mlflow-data:

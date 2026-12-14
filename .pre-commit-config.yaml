@@ -1,0 +1,37 @@
+# =============================================================================
+# .pre-commit-config.yaml: checks that run AUTOMATICALLY on every `git commit`.
+#
+# Setup (once per clone):   make hooks      (= uv run pre-commit install)
+# Run on every file:        uv run pre-commit run --all-files
+#
+# If a check fails or fixes a file, the commit is stopped. Look at the
+# change, `git add` it again, and commit again.
+#
+# NOTE: pre-commit catches problems on YOUR laptop in seconds, before
+# they reach CI (minutes) or a reviewer (hours). CI still runs the same
+# checks, because anyone can skip hooks with `git commit --no-verify`.
+# =============================================================================
+
+repos:
+  # --- General file hygiene ---------------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0                       # pinned version = same result for everyone
+    hooks:
+      - id: trailing-whitespace       # remove spaces at the end of lines
+      - id: end-of-file-fixer         # every file ends with exactly one newline
+      - id: check-yaml                # YAML files must parse (settings.yaml!)
+      - id: check-toml                # pyproject.toml must parse
+      - id: check-added-large-files   # block files over 1 MB (data belongs in data/)
+        args: ["--maxkb=1000"]
+      # NOTE: a last line of defence against committing secrets.
+      - id: detect-private-key        # block files that contain private keys
+
+  # --- Ruff: the same linter + formatter we run with `make lint` ---------------
+  # Keep this rev equal to the ruff version in uv.lock (`uv run ruff --version`),
+  # so the hook and `make lint` never disagree.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]               # auto-fix what it can (e.g. import order)
+      - id: ruff-format

@@ -1,0 +1,40 @@
+project:
+  name: discom-ai
+  random_seed: 42
+
+paths:
+  raw: data/raw
+  raw_meters: data/raw/smart_meters
+  raw_docs: data/raw/docs
+  bronze: data/bronze
+  silver: data/silver
+  gold: data/gold
+  duckdb_file: data/gold/discom.duckdb
+
+data:
+  n_households: 1000
+  timezone: Europe/London
+
+spark:
+  app_name: discom-ai
+  master: "local[*]"
+  driver_memory: 3g
+  shuffle_partitions: 8
+
+mlflow:
+  tracking_uri: http://localhost:5000
+  experiments:
+    forecast: discom-forecast
+    theft: discom-theft
+  champion_alias: champion
+
+forecast:
+  lags_hours: [1, 24, 168]
+  test_weeks: 4
+  horizon_hours: 168
+
+theft:
+  inject_fraction: 0.03
+  cut_min: 0.40
+  cut_max: 0.80
+  top_k_fraction: 0.01
