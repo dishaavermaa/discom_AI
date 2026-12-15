@@ -8,7 +8,13 @@ authors = [
     { name = "Disha", email = "149293123+dishaavermaa@users.noreply.github.com" }
 ]
 requires-python = ">=3.11,<3.12"
-dependencies = ["pydantic>=2.7", "pydantic-settings>=2.3", "pyyaml>=6.0"]
+dependencies = [
+    "delta-spark>=4.0,<4.1",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyspark>=4.0,<4.1",
+    "pyyaml>=6.0",
+]
 
 [dependency-groups]
 dev = [
@@ -32,6 +38,8 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "N", "UP"]
+ignore = ["N812"]
+
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -14,7 +14,9 @@
 # --- Data (big + rebuildable from the download) -----------------------------
 # NOTE: code goes in git, data does not. Data is versioned with Delta
 # Lake time travel (Day 2), or with tools like DVC in bigger teams.
-data/
+# The leading "/" = ONLY the data/ folder at the project root.
+# Without it, "data/" would also hide src/discom_ai/data/ (our code!).
+/data/
 *.duckdb
 *.duckdb.wal
 

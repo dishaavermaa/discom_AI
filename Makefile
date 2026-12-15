@@ -13,7 +13,7 @@
 # NOTE: .PHONY = "these names are commands, not files".
 # Without it, if a file called "test" ever existed, `make test` would
 # think "test is already built" and do NOTHING.
-.PHONY: help install hooks lint format test check up down logs clean
+.PHONY: help install hooks lint format test check up down logs clean data
 
 # The first target is the default: plain `make` runs `make help`.
 # It finds every line with "##" in this file and prints a neat list.
@@ -63,3 +63,7 @@ logs: ## Follow service logs (Ctrl+C to exit)
 clean: ## Remove caches (safe: never touches data/ or .venv)
 	rm -rf .pytest_cache .ruff_cache
 	find . -type d -name __pycache__ -not -path "./.venv/*" -exec rm -rf {} +
+
+data: ## Rebuild bronze + silver from the raw CSVs (~3-5 min)
+	uv run python -m discom_ai.data.ingest
+	uv run python -m discom_ai.data.clean

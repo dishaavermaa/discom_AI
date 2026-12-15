@@ -18,7 +18,7 @@ data:
 spark:
   app_name: discom-ai
   master: "local[*]"
-  driver_memory: 3g
+  driver_memory: 6g
   shuffle_partitions: 8
 
 mlflow:
