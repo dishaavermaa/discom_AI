@@ -14,6 +14,17 @@ paths:
 data:
   n_households: 1000
   timezone: Europe/London
+  # Gold tables only use this window. Before Oct 2012, meters were still being
+  # INSTALLED (5 active in Nov 2011 -> 994 in Oct 2012), so summed feeder load
+  # would show fake "growth". End date is exclusive (the data stops on Feb 28).
+  analysis_start: 2012-10-01
+  analysis_end: 2014-02-28
+
+# Synthetic utility network (London data has no feeders, so we create them).
+# 5 zones x 4 feeders = 20 feeders, ~50 meters each.
+hierarchy:
+  n_zones: 5
+  feeders_per_zone: 4
 
 spark:
   app_name: discom-ai
@@ -34,7 +45,15 @@ forecast:
   horizon_hours: 168
 
 theft:
-  inject_fraction: 0.03
-  cut_min: 0.40
+  inject_fraction: 0.03          # ~3% of meters become thieves
+  patterns: [cut, night_zero]    # 2 of 4 patterns for now (flatline, bypass later)
+  cut_min: 0.40                  # "cut" pattern: usage reduced by 40-80%
   cut_max: 0.80
-  top_k_fraction: 0.01
+  night_start_hour: 0            # "night_zero" pattern: 00:00-06:00 (UTC) ...
+  night_end_hour: 6
+  night_factor: 0.05             # ... drops to 5% of real usage (near zero)
+  # Theft starts somewhere between 30% and 70% through each meter's own history,
+  # so every thief has a clean "before" period AND a long enough "after" period.
+  start_min_frac: 0.30
+  start_max_frac: 0.70
+  top_k_fraction: 0.01           # model reports the top 1% riskiest meters

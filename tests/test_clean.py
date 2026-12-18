@@ -14,27 +14,11 @@ import pytest
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql import functions as F
 
-from discom_ai.data.clean import build_silver
+from discom_ai.config import get_settings
+from discom_ai.data.clean import build_silver, clean_holidays
 from discom_ai.data.ingest import clean_column_name
-from discom_ai.data.spark import get_spark
 
-
-# -----------------------------------------------------------------------------
-# FIXTURE: one Spark for ALL tests
-#
-# A fixture = a helper that pytest runs BEFORE a test and hands to it.
-# A test asks for it just by having a parameter with the same name: `spark`.
-#
-# NOTE: scope="session" = start Spark ONCE for the whole test run, not
-# once per test. Starting Spark takes ~5 seconds; with 9 tests, that's
-# 5s instead of 45s.
-#
-# (When a 2nd test file also needs Spark, we'll move this fixture into
-# tests/conftest.py: pytest shares fixtures in that file with ALL test files.)
-# -----------------------------------------------------------------------------
-@pytest.fixture(scope="session")
-def spark() -> SparkSession:
-    return get_spark()
+# The `spark` fixture used below lives in tests/conftest.py (shared by all test files).
 
 
 # -----------------------------------------------------------------------------
@@ -184,3 +168,54 @@ def test_unexpected_text_fails_loudly(spark: SparkSession) -> None:
     bronze = make_bronze(spark, [("MAC1", ts("10:00"), "oops")])
     with pytest.raises(Exception, match="CAST_INVALID_INPUT"):
         build_silver(bronze).collect()
+
+
+# =============================================================================
+# BANK HOLIDAYS: the source file swaps day and month when the day is <= 12
+# =============================================================================
+def make_holidays(spark: SparkSession, rows: list[tuple[str, str]]) -> DataFrame:
+    return spark.createDataFrame(rows, schema="bank_holidays string, type string")
+
+
+def holiday_dict(df: DataFrame) -> dict[str, str]:
+    """{"2012-06-05": "Queen's Diamond Jubilee ...", ...} with dates as text."""
+    rows = df.select(F.date_format("holiday_date", "yyyy-MM-dd").alias("d"), "holiday_name")
+    return {r.d: r.holiday_name for r in rows.collect()}
+
+
+def test_swapped_holiday_dates_are_fixed(spark: SparkSession) -> None:
+    raw = make_holidays(
+        spark,
+        [
+            ("2012-05-06", "Queen?s Diamond Jubilee (extra bank holiday)"),  # swapped
+            ("2012-08-27", "Summer bank holiday"),  # normal (27 can't be a month)
+        ],
+    )
+    result = holiday_dict(clean_holidays(raw))
+    assert result["2012-06-05"] == "Queen's Diamond Jubilee (extra bank holiday)"
+    assert result["2012-08-27"] == "Summer bank holiday"
+
+
+def test_easter_is_consistent_in_real_holiday_file(spark: SparkSession) -> None:
+    # A SANITY CHECK on the real data: Easter Monday is always Good Friday + 3 days.
+    # If the date fix were wrong, this would break (e.g. 2012: Apr 6 -> Apr 9).
+    raw = spark.read.csv(
+        str(get_settings().paths.raw_meters / "uk_bank_holidays.csv"), header=True
+    ).toDF("bank_holidays", "type")
+    if raw.isEmpty():
+        pytest.skip("raw data not downloaded")
+    by_name = clean_holidays(raw).withColumn("year", F.year("holiday_date"))
+    friday = by_name.filter("holiday_name = 'Good Friday'").select(
+        "year", F.col("holiday_date").alias("fri")
+    )
+    monday = by_name.filter("holiday_name = 'Easter Monday'").select(
+        "year", F.col("holiday_date").alias("mon")
+    )
+    pairs = friday.join(monday, "year").collect()
+    assert len(pairs) == 3  # 2012, 2013, 2014
+    assert all((p.mon - p.fri).days == 3 for p in pairs)
+
+
+def test_missing_2011_christmas_is_added(spark: SparkSession) -> None:
+    result = holiday_dict(clean_holidays(make_holidays(spark, [("2012-12-25", "Christmas Day")])))
+    assert "2011-12-26" in result and "2012-12-25" in result

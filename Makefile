@@ -64,6 +64,9 @@ clean: ## Remove caches (safe: never touches data/ or .venv)
 	rm -rf .pytest_cache .ruff_cache
 	find . -type d -name __pycache__ -not -path "./.venv/*" -exec rm -rf {} +
 
-data: ## Rebuild bronze + silver from the raw CSVs (~3-5 min)
+data: ## Rebuild bronze + silver + gold from the raw CSVs (~5 min)
 	uv run python -m discom_ai.data.ingest
 	uv run python -m discom_ai.data.clean
+	uv run python -m discom_ai.data.hierarchy
+	uv run python -m discom_ai.data.inject_theft
+	uv run python -m discom_ai.data.build_gold

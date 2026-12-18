@@ -65,3 +65,26 @@ def test_secrets_are_hidden_when_printed(monkeypatch):
     assert "supersecret" not in str(settings.secrets)
     # ...but the code can still get the real value when it needs it.
     assert "supersecret" in settings.secrets.postgres_url.get_secret_value()
+
+
+def test_theft_start_window_must_be_ordered(tmp_path, base_config):
+    base_config["theft"]["start_min_frac"] = 0.8  # after start_max_frac (0.7)
+    with pytest.raises(ValidationError, match="start_min_frac"):
+        load_settings(write_yaml(tmp_path, base_config))
+
+
+def test_unknown_theft_pattern_is_rejected(tmp_path, base_config):
+    base_config["theft"]["patterns"] = ["cut", "nigth_zero"]  # typo on purpose
+    with pytest.raises(ValidationError, match="nigth_zero"):
+        load_settings(write_yaml(tmp_path, base_config))
+
+
+def test_feeder_count_is_calculated():
+    settings = load_settings()
+    assert settings.hierarchy.n_feeders == 20  # 5 zones x 4 feeders
+
+
+def test_analysis_window_must_be_ordered(tmp_path, base_config):
+    base_config["data"]["analysis_start"] = "2015-01-01"  # after analysis_end
+    with pytest.raises(ValidationError, match="analysis_start"):
+        load_settings(write_yaml(tmp_path, base_config))

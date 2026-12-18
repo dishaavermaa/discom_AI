@@ -10,6 +10,8 @@ authors = [
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "delta-spark>=4.0,<4.1",
+    "duckdb>=2.0.1",
+    "pyarrow>=15,<21",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
     "pyspark>=4.0,<4.1",
@@ -20,8 +22,9 @@ dependencies = [
 dev = [
     "ruff>=0.6",
     "pytest>=8.0",
-    "pre-commit>=3.7"
-    ]
+    "pre-commit>=3.7",
+    "matplotlib>=3.11.2",
+]
 
 
 [project.scripts]

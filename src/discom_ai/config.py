@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
@@ -38,6 +40,28 @@ class PathsConfig(StrictModel):
 class DataConfig(StrictModel):
     n_households: int = Field(gt=0)
     timezone: str
+    # YAML reads 2012-10-01 (no quotes) as a real date; pydantic checks it's valid.
+    analysis_start: date
+    analysis_end: date  # exclusive
+
+    @model_validator(mode="after")
+    def check_window(self) -> DataConfig:
+        if self.analysis_start >= self.analysis_end:
+            raise ValueError("analysis_start must be before analysis_end")
+        return self
+
+
+class HierarchyConfig(StrictModel):
+    """Synthetic utility network: zones -> feeders -> meters."""
+
+    n_zones: int = Field(gt=0)
+    feeders_per_zone: int = Field(gt=0)
+
+    @property
+    def n_feeders(self) -> int:
+        # @property = use it like a field (settings.hierarchy.n_feeders), but it's
+        # CALCULATED, so it can never disagree with the two numbers above.
+        return self.n_zones * self.feeders_per_zone
 
 
 class SparkConfig(StrictModel):
@@ -59,16 +83,33 @@ class ForecastConfig(StrictModel):
     horizon_hours: int = Field(gt=0)
 
 
+# Literal = only these exact strings are allowed. A typo like "nigth_zero" in
+# settings.yaml fails at startup instead of silently injecting nothing.
+TheftPattern = Literal["cut", "night_zero", "flatline", "bypass"]
+
+
 class TheftConfig(StrictModel):
     inject_fraction: float = Field(gt=0, lt=1)
+    patterns: list[TheftPattern] = Field(min_length=1)
     cut_min: float = Field(gt=0, lt=1)
     cut_max: float = Field(gt=0, lt=1)
+    night_start_hour: int = Field(ge=0, le=23)
+    night_end_hour: int = Field(ge=1, le=24)
+    night_factor: float = Field(ge=0, lt=1)
+    start_min_frac: float = Field(gt=0, lt=1)
+    start_max_frac: float = Field(gt=0, lt=1)
     top_k_fraction: float = Field(gt=0, lt=1)
 
     @model_validator(mode="after")
-    def check_cut_range(self) -> TheftConfig:
+    def check_ranges(self) -> TheftConfig:
+        # mode="after" = run AFTER every single field is checked, so we can
+        # compare fields with each other.
         if self.cut_min >= self.cut_max:
             raise ValueError("cut_min must be less than cut_max")
+        if self.night_start_hour >= self.night_end_hour:
+            raise ValueError("night_start_hour must be less than night_end_hour")
+        if self.start_min_frac >= self.start_max_frac:
+            raise ValueError("start_min_frac must be less than start_max_frac")
         return self
 
 
@@ -88,6 +129,7 @@ class Settings(StrictModel):
     project: ProjectConfig
     paths: PathsConfig
     data: DataConfig
+    hierarchy: HierarchyConfig
     spark: SparkConfig
     mlflow: MlflowConfig
     forecast: ForecastConfig
