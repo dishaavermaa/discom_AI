@@ -40,9 +40,12 @@ mlflow:
   champion_alias: champion
 
 forecast:
-  lags_hours: [1, 24, 168]
-  test_weeks: 4
-  horizon_hours: 168
+  horizon_hours: 168             # we forecast 1 week (168 hours) ahead
+  # Same hour 1, 2 and 3 weeks ago. Every lag must be >= horizon_hours: when we
+  # forecast next Friday, the load of next Thursday does not exist yet.
+  lags_hours: [168, 336, 504]
+  rolling_hours: [24, 168]       # average of 1 day / 1 week, ending 1 week ago
+  test_weeks: 4                  # the last 4 weeks are only used for testing
 
 theft:
   inject_fraction: 0.03          # ~3% of meters become thieves

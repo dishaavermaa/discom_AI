@@ -78,9 +78,19 @@ class MlflowConfig(StrictModel):
 
 
 class ForecastConfig(StrictModel):
-    lags_hours: list[int]
-    test_weeks: int = Field(gt=0)
     horizon_hours: int = Field(gt=0)
+    lags_hours: list[int] = Field(min_length=1)
+    rolling_hours: list[int] = Field(min_length=1)
+    test_weeks: int = Field(gt=0)
+
+    @model_validator(mode="after")
+    def check_no_leakage(self) -> ForecastConfig:
+        # A lag shorter than the horizon would use load that hasn't happened yet.
+        if min(self.lags_hours) < self.horizon_hours:
+            raise ValueError("every lag in lags_hours must be >= horizon_hours (data leakage)")
+        if min(self.rolling_hours) < 1:
+            raise ValueError("rolling_hours must be positive")
+        return self
 
 
 # Literal = only these exact strings are allowed. A typo like "nigth_zero" in

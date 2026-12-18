@@ -88,3 +88,10 @@ def test_analysis_window_must_be_ordered(tmp_path, base_config):
     base_config["data"]["analysis_start"] = "2015-01-01"  # after analysis_end
     with pytest.raises(ValidationError, match="analysis_start"):
         load_settings(write_yaml(tmp_path, base_config))
+
+
+def test_lag_shorter_than_horizon_is_rejected(tmp_path, base_config):
+    # LEAKAGE GUARD: forecasting 168h ahead, a 24h lag would use the future.
+    base_config["forecast"]["lags_hours"] = [24, 168]
+    with pytest.raises(ValidationError, match="leakage"):
+        load_settings(write_yaml(tmp_path, base_config))

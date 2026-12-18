@@ -246,6 +246,7 @@ def main() -> None:
         GOLD_FEEDER: read_delta(gold / GOLD_FEEDER),
         GOLD_METER_WEEKLY: read_delta(gold / GOLD_METER_WEEKLY),
         "theft_labels": read_delta(silver / "theft_labels"),
+        "bank_holidays": read_delta(silver / "bank_holidays"),  # for forecast features
     }
     export_to_duckdb(tables, settings.paths.duckdb_file)
 
