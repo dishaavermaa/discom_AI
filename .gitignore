@@ -47,3 +47,6 @@ derby.log
 .DS_Store
 .vscode/
 .idea/
+
+# --- Private notes -----------------------------------------------------------
+LEARNINGS.md
