@@ -109,6 +109,19 @@ class ForecastConfig(StrictModel):
 TheftPattern = Literal["cut", "night_zero", "flatline", "bypass"]
 
 
+class IsolationForestConfig(StrictModel):
+    n_estimators: int = Field(gt=0)
+
+
+class XGBoostConfig(StrictModel):
+    n_estimators: int = Field(gt=0)
+    max_depth: int = Field(gt=0)
+    learning_rate: float = Field(gt=0, le=1)
+    subsample: float = Field(gt=0, le=1)
+    colsample_bytree: float = Field(gt=0, le=1)
+    min_child_weight: float = Field(ge=0)
+
+
 class TheftConfig(StrictModel):
     inject_fraction: float = Field(gt=0, lt=1)
     patterns: list[TheftPattern] = Field(min_length=1)
@@ -120,6 +133,15 @@ class TheftConfig(StrictModel):
     start_min_frac: float = Field(gt=0, lt=1)
     start_max_frac: float = Field(gt=0, lt=1)
     top_k_fraction: float = Field(gt=0, lt=1)
+    recent_weeks: int = Field(gt=0)
+    min_past_weeks: int = Field(gt=0)
+    min_hours_per_week: int = Field(gt=0, le=168)
+    cv_folds: int = Field(ge=2)
+    registered_name: str
+    tariff_inr_per_kwh: float = Field(gt=0)
+    stolen_kwh_per_month: float = Field(gt=0)
+    isolation_forest: IsolationForestConfig
+    xgboost: XGBoostConfig
 
     @model_validator(mode="after")
     def check_ranges(self) -> TheftConfig:

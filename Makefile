@@ -71,6 +71,8 @@ data: ## Rebuild bronze + silver + gold from the raw CSVs (~5 min)
 	uv run python -m discom_ai.data.inject_theft
 	uv run python -m discom_ai.data.build_gold
 
-train: ## Train the forecast model, then forecast the next 7 days (needs: make up)
+train: ## Train both models, forecast the next 7 days, rank homes by theft risk (needs: make up)
 	uv run python -m discom_ai.models.forecast.train
 	uv run python -m discom_ai.models.forecast.predict
+	uv run python -m discom_ai.models.anomaly.train
+	uv run python -m discom_ai.models.anomaly.score

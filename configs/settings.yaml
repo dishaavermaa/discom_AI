@@ -68,3 +68,20 @@ theft:
   start_min_frac: 0.30
   start_max_frac: 0.70
   top_k_fraction: 0.01           # model reports the top 1% riskiest meters
+  recent_weeks: 4                # "now" = the average of the last 4 weeks
+  min_past_weeks: 4              # need 4+ older weeks to know what is normal for a home
+  min_hours_per_week: 160        # skip weeks with big gaps (a full week has 168 hours)
+  cv_folds: 5                    # split the homes into 5 groups; test on 1, train on 4
+  registered_name: discom-theft  # the model's name in the MLflow registry
+  # ASSUMPTIONS for the money estimate (not from our data). Change them freely.
+  tariff_inr_per_kwh: 7.0
+  stolen_kwh_per_month: 100      # what one thief steals in a month
+  isolation_forest:
+    n_estimators: 200            # number of random trees
+  xgboost:
+    n_estimators: 200            # number of small trees, one after another
+    max_depth: 3                 # each tree asks at most 3 questions in a row
+    learning_rate: 0.05          # how big a correction each tree makes
+    subsample: 0.8               # each tree sees 80% of the rows ...
+    colsample_bytree: 0.8        # ... and 80% of the clues, so trees don't all look alike
+    min_child_weight: 20         # every group needs enough rows (no memorising one home)
