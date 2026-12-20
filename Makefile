@@ -13,7 +13,7 @@
 # NOTE: .PHONY = "these names are commands, not files".
 # Without it, if a file called "test" ever existed, `make test` would
 # think "test is already built" and do NOTHING.
-.PHONY: help install hooks lint format test check up down logs clean data
+.PHONY: help install hooks lint format test check up down logs clean data train
 
 # The first target is the default: plain `make` runs `make help`.
 # It finds every line with "##" in this file and prints a neat list.
@@ -50,7 +50,7 @@ check: lint test ## Lint + test (what CI runs)
 # --- Services (Postgres + MLflow in Docker) ---------------------------------
 up: ## Start Postgres + MLflow in the background
 	docker compose up -d
-	@echo "MLflow:   http://localhost:5000"
+	@echo "MLflow:   http://localhost:5001"
 	@echo "Postgres: localhost:5434"
 
 down: ## Stop services (data is kept in volumes)
@@ -70,3 +70,7 @@ data: ## Rebuild bronze + silver + gold from the raw CSVs (~5 min)
 	uv run python -m discom_ai.data.hierarchy
 	uv run python -m discom_ai.data.inject_theft
 	uv run python -m discom_ai.data.build_gold
+
+train: ## Train the forecast model, then forecast the next 7 days (needs: make up)
+	uv run python -m discom_ai.models.forecast.train
+	uv run python -m discom_ai.models.forecast.predict

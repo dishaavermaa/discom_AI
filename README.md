@@ -2,7 +2,7 @@
 
 Electricity companies in India (DISCOMs) have two big headaches: guessing how much power people will need next week, and working out who is stealing it. I'm building a project that tries to help with both.
 
-I'm adding to it a day at a time, so it's still half-built 🚧 The data part works, and the first real model is next.
+I'm adding to it a day at a time, so it's still half-built 🚧 The data part and the forecast work, and catching thieves is next.
 
 ![One meter's usage dropping by 79% after theft starts](docs/images/stolen_meter.png)
 
@@ -14,13 +14,21 @@ That's one of my fake thieves 🕵️ Usage falls off a cliff in March 2013 and 
 - [x] Clean 1,000 households of smart meter data with Spark
 - [x] Add feeders and some electricity thieves
 - [x] A very simple forecast to beat
-- [ ] LightGBM forecast 👈 next
-- [ ] Theft detection
+- [x] LightGBM forecast
+- [ ] Theft detection 👈 next
 - [ ] Ask questions about tariff PDFs, in Hindi or English
 - [ ] An agent that ties it all together
 - [ ] API, small UI, deployment
 
-**Score to beat: 12.96% error (WAPE).** My simple forecast just says "next Friday at 7pm will look like last Friday at 7pm". It's surprisingly decent, which is a bit annoying 😅
+**Forecast error so far (WAPE, lower is better):**
+
+| | Error |
+|---|---|
+| "Next Friday at 7pm will look like last Friday at 7pm" | 12.96% |
+| LightGBM | 10.34% |
+| LightGBM, without knowing next week's weather | 10.62% |
+
+That last row is the honest one, since I can't actually know next week's temperature 🌦️ It also tends to guess evening peaks too low, which I still need to fix.
 
 ## About the data
 
@@ -63,7 +71,7 @@ Then:
 
 ```bash
 make data     # about 5 minutes, go get some coffee ☕
-uv run python -m discom_ai.models.forecast.baseline
+make train    # train the model and forecast the next 7 days
 make check    # linting and tests
 ```
 

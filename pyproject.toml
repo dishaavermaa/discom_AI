@@ -11,6 +11,9 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "delta-spark>=4.0,<4.1",
     "duckdb>=2.0.1",
+    "lightgbm>=4.7",
+    "matplotlib>=3.11.2",
+    "mlflow==3.1.0",
     "pandas>=2.2,<3",
     "pyarrow>=15,<21",
     "pydantic>=2.7",
@@ -24,7 +27,6 @@ dev = [
     "ruff>=0.6",
     "pytest>=8.0",
     "pre-commit>=3.7",
-    "matplotlib>=3.11.2",
 ]
 
 
@@ -48,3 +50,7 @@ ignore = ["N812"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra -q"
+
+# mlflow 3.1.0 crashes with SQLAlchemy 2.1+ (it imports a class that was removed).
+[tool.uv]
+constraint-dependencies = ["sqlalchemy<2.1"]

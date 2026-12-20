@@ -77,11 +77,22 @@ class MlflowConfig(StrictModel):
     champion_alias: str
 
 
+class LightGBMConfig(StrictModel):
+    n_estimators: int = Field(gt=0)
+    learning_rate: float = Field(gt=0, le=1)
+    num_leaves: int = Field(gt=1)
+    min_child_samples: int = Field(gt=0)
+    early_stopping_rounds: int = Field(gt=0)
+
+
 class ForecastConfig(StrictModel):
     horizon_hours: int = Field(gt=0)
     lags_hours: list[int] = Field(min_length=1)
     rolling_hours: list[int] = Field(min_length=1)
     test_weeks: int = Field(gt=0)
+    valid_weeks: int = Field(gt=0)
+    registered_name: str
+    lightgbm: LightGBMConfig
 
     @model_validator(mode="after")
     def check_no_leakage(self) -> ForecastConfig:

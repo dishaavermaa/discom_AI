@@ -33,7 +33,7 @@ spark:
   shuffle_partitions: 8
 
 mlflow:
-  tracking_uri: http://localhost:5000
+  tracking_uri: http://localhost:5001
   experiments:
     forecast: discom-forecast
     theft: discom-theft
@@ -46,6 +46,14 @@ forecast:
   lags_hours: [168, 336, 504]
   rolling_hours: [24, 168]       # average of 1 day / 1 week, ending 1 week ago
   test_weeks: 4                  # the last 4 weeks are only used for testing
+  valid_weeks: 4                 # the 4 weeks before that decide when to stop training
+  registered_name: discom-forecast   # the model's name in the MLflow registry
+  lightgbm:
+    n_estimators: 2000           # at most 2000 trees; early stopping picks the real number
+    learning_rate: 0.05          # how big a correction each tree makes (small = careful)
+    num_leaves: 31               # how many groups one tree can split the rows into
+    min_child_samples: 50        # every group needs 50+ rows, so it can't memorise odd hours
+    early_stopping_rounds: 50    # stop when 50 new trees in a row don't help
 
 theft:
   inject_fraction: 0.03          # ~3% of meters become thieves
